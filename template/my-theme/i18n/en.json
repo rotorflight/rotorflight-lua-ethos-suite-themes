@@ -1,0 +1,9 @@
+{
+  "arm_unknown": "ARM STATE UNKNOWN",
+  "cell": "Cell voltage",
+  "landed_with": "Landed with",
+  "last_flight": "LAST FLIGHT",
+  "link_lost": "LINK LOST",
+  "no_link": "NO LINK",
+  "this_flight": "THIS FLIGHT"
+}

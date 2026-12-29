@@ -1,0 +1,74 @@
+name: Theme checks
+
+# Both jobs are required for a merge (CI.md). No path filter: a required check that does not run
+# blocks the merge, so each job runs on every pull request and says when it has nothing to do.
+on:
+  pull_request:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y lua5.3 lua5.4
+      - name: Self-test of the theme rules
+        run: |
+          python3 tools/lint_themes.py --self-test --suite ethos
+          python3 tools/fill_texts.py --self-test
+      - name: Theme rules
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 tools/lint_themes.py --suite ethos --base "origin/$BASE_REF"
+          else
+            python3 tools/lint_themes.py --suite ethos
+          fi
+
+  suite-checks:
+    name: suite-checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y lua5.4
+      - name: The suite's own checks at each tested suite version
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          if [ "$EVENT" = "pull_request" ]; then
+            python3 tools/suite_checks.py --suite ethos --base "origin/$BASE_REF"
+          else
+            python3 tools/suite_checks.py --suite ethos
+          fi
+
+  # The checker is one tool for two repositories. It is changed in rotorflight-lua-edgetx-suite-themes
+  # and copied here, so this says when the copy is behind. It does not hold a theme up.
+  tools-in-step:
+    name: tools-in-step
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Compare the shared tools with the EdgeTX themes repository
+        run: |
+          for f in lint_themes.py fill_texts.py suite_checks.py measure_theme.lua measure_theme_ethos.lua; do
+            curl -fsSL "https://raw.githubusercontent.com/rotorflight/rotorflight-lua-edgetx-suite-themes/master/tools/$f" -o "/tmp/$f"
+            diff -u "tools/$f" "/tmp/$f" || behind=1
+          done
+          [ -z "$behind" ]

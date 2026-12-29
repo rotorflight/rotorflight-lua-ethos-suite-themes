@@ -1,0 +1,9 @@
+{
+  "arm_unknown": "ARM-ZUSTAND UNBEKANNT",
+  "cell": "Zellenspannung",
+  "landed_with": "Gelandet mit",
+  "last_flight": "LETZTER FLUG",
+  "link_lost": "VERBINDUNG VERLOREN",
+  "no_link": "KEINE VERBINDUNG",
+  "this_flight": "DIESER FLUG"
+}

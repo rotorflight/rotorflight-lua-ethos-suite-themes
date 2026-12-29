@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "my-theme",
+  "name": "My Theme",
+  "description": "One sentence that says what makes this theme different.",
+  "about": "A few sentences on what a pilot can expect: who the theme is for, what its screens show, and what makes it different.",
+  "version": "1.0.0",
+  "changes": [
+    { "version": "1.0.0", "text": "First version." }
+  ],
+  "maintainers": ["your-github-name"],
+  "contract": 1,
+  "suite": { "tested": ["snapshot/0.0.0"] },
+  "resolutions": ["800x480", "640x360", "480x320"],
+  "languages": ["en", "de"],
+  "licence": "GPL-3.0-only",
+  "status": "active"
+}
