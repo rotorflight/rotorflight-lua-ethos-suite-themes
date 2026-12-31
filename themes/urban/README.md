@@ -4,6 +4,8 @@ Urban shows the model, the battery and five readings on one screen. Tap the batt
 
 Not continuously tested by the Rotorflight team.
 
+No release of the suite has what this theme needs yet.
+
 | Before the flight | In flight | After the flight |
 | --- | --- | --- |
 | ![Before the flight](screenshots/preflight.png) | ![In flight](screenshots/inflight.png) | ![After the flight](screenshots/postflight.png) |
