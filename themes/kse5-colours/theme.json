@@ -17,7 +17,7 @@
   "contract": 1,
   "suite": {
     "tested": [
-      "snapshot/0.0.0"
+      "master"
     ]
   },
   "resolutions": [

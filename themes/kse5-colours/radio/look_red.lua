@@ -18,6 +18,5 @@ return {
   onWarning = lcd.RGB(16, 20, 24),
   error = lcd.RGB(255, 255, 255),
   onError = lcd.RGB(198, 36, 24),
-  errorText = lcd.RGB(247, 113, 107),
   whiteLogo = true,
 }
