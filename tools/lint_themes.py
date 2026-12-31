@@ -54,7 +54,8 @@ What it checks, per theme folder:
   * with --suite-root: every field a file reads as `state.<name>` is described in the suite's
     page on the theme contract at that checkout (contract_page);
   * README.md, the page that presents the theme: present, it shows the three phase screenshots and
-    has the line TESTED_LINE, or MAINTAINED_LINE for a theme in maintained.json;
+    has the line TESTED_LINE, or MAINTAINED_LINE for a theme in maintained.json, and MASTER_LINE as long as
+    `suite.tested` names the suite's master;
   * `about` and `changes` in theme.json, where a theme has them: plain text of one line within the
     limits, `changes` from the current version down; README.md says the same, `about` as its first
     paragraph and `changes` as all there is under "## Changes";
@@ -108,6 +109,9 @@ HANDLE_RE = re.compile(r"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})$")
 VERSION_RE = re.compile(r"^[0-9]{1,6}\.[0-9]{1,6}\.[0-9]{1,6}\Z")  # as the updater reads it
 # A suite release tag, written in full: snapshot/0.3.0, release/2.3.0-RC2, snapshot/2.3.1-20260908.
 SUITE_TAG_RE = re.compile(r"^(?:snapshot|release)/\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?$")
+# In the place of the releases, alone, while none has the contract a theme needs (master_problem).
+MASTER = "master"
+MASTER_LINE = "No release of the suite has what this theme needs yet."
 LANGUAGE_RE = re.compile(r"^[a-z]{2}(?:-[a-z]{2})?$")
 # A path into the suite's shipped-theme folder: gone once the theme runs from the user folder.
 SHIPPED_PATH_RE = re.compile(r"dashboard/themes/")
@@ -164,14 +168,16 @@ OWN_KEY_RE = re.compile(r"^[a-z0-9_]{1,48}$")
 OWN_TEXT_LIMIT = 200
 # Without the space flag of string.format: "100% full" is a text, and nobody writes "% d".
 FORMAT_RE = re.compile(r"%(?:%|[-+#0]*\d*(?:\.\d*)?[aAcdeEfgGioqsuxX])")
-# What version 1 of the contract puts on `suite`. The drawing context has more names than a list here
+# What the contract puts on `suite`, in any version. The drawing context has more names than a list here
 # should repeat, so of those only the one that is planned and not there yet is refused.
 SUITE_FIELDS = {
-    "edgetx": {"contract", "path", "dir", "load", "logo"},
+    "edgetx": {"contract", "path", "dir", "load", "logo", "log"},
     "ethos": {"contract", "path", "dir", "load", "run", "image", "logo", "state", "getSensor", "getSensorStats",
               "getLanding", "getPreference", "savePreference", "themeColors", "resolveThemeColor", "resolveFont",
               "isFullScreen", "drawArc", "drawBoxBackground", "standardHeaderLayout", "standardHeaderBoxes"},
 }
+# Those that came after version 1, with the version that brought them. A suite of an earlier one does not have them.
+SUITE_SINCE = {"edgetx": {"log": 2}, "ethos": {}}
 SUITE_USE_RE = re.compile(r"(?<![\w.:])suite\s*\.\s*(\w+)")
 # `suite` keeps its name and is not handed on, so that every use of it can be seen.
 SUITE_TAKEN_RE = re.compile(r"(?<![\w.:])local\s+suite\s*=\s*\.\.\.")
@@ -737,14 +743,38 @@ def state_problems(used, suite, suite_root):
             for name in sorted(set(used) - described)]
 
 
+def contract_in(source):
+    """The version of the theme contract the text of a `contract_source` names, 0 for none."""
+    m = re.search(r"^local CONTRACT = (\d+)\s*$", source, re.M)
+    return int(m.group(1)) if m else 0
+
+
 def suite_contract(suite_root, suite="edgetx"):
     """The version of the theme contract at a checkout of the suite, 0 where it has none."""
     try:
         with open(os.path.join(suite_root, *SUITES[suite]["contract_source"].split("/")), encoding="utf-8") as f:
-            m = re.search(r"^local CONTRACT = (\d+)\s*$", f.read(), re.M)
+            return contract_in(f.read())
     except OSError:
         return 0
-    return int(m.group(1)) if m else 0
+
+
+def master_problem(suite_root, suite, needed, tags):
+    """Why a theme that needs version `needed` of the theme contract cannot be tested on the suite's master, None
+    when it can: one of the releases `tags`, the oldest first, has that version or a later one."""
+    def git(*args):  # what cannot be read raises, so that it does not pass for a release without a contract
+        return subprocess.run(["git", "-C", suite_root, *args], check=True, capture_output=True, text=True, encoding="utf-8").stdout
+
+    for tag in reversed(tags):
+        place = git("ls-tree", f"refs/tags/{tag}", SUITES[suite]["contract_source"]).split()
+        if not place:
+            continue
+        has = contract_in(git("cat-file", "blob", place[2]))
+        if not has:
+            return f"'suite.tested' names the master, but which version of the theme contract {tag} has cannot be read"
+        if type(needed) is int and has >= needed:
+            return (f"'suite.tested' names the master, but {tag} has version {has} of the theme contract: "
+                    "run the theme on that release and name it instead")
+    return None
 
 
 def version_key(version):
@@ -873,9 +903,10 @@ def check_theme(folder, suite, luac, base_ref, repo_root, problems, suite_root=N
     if maint is not None and (not maint or not all(isinstance(h, str) and HANDLE_RE.match(h) for h in maint)):
         bad("'maintainers' must list at least one GitHub handle, without '@'")
     tested = (get("suite", dict) or {}).get("tested")
-    if not (isinstance(tested, list) and tested and all(isinstance(v, str) and SUITE_TAG_RE.match(v) for v in tested)):
+    on_master = tested == [MASTER]  # whether it may is a matter of the suite's releases: suite_checks.py
+    if not on_master and not (isinstance(tested, list) and tested and all(isinstance(v, str) and SUITE_TAG_RE.match(v) for v in tested)):
         bad("'suite.tested' must list at least one suite release tag, written in full, such as "
-            "snapshot/0.3.0 or release/2.3.0-RC2")
+            f"snapshot/0.3.0 or release/2.3.0-RC2, or {MASTER!r} alone while no release has the contract the theme needs")
     elif len(set(tested)) != len(tested):
         bad("'suite.tested' lists a release twice")
     res = []
@@ -926,7 +957,7 @@ def check_theme(folder, suite, luac, base_ref, repo_root, problems, suite_root=N
                     bad(f"needs version {contract} of the theme contract, the suite keeps {suite_contract(suite_root, suite) or 'none'}")
         size = count = 0
         keys_used = []
-        state_used = {}
+        state_used, suite_used = {}, {}
         largest = max((tuple(map(int, r.split("x"))) for r in res), default=None)
         for base, dirs, files in os.walk(radio):
             dirs[:] = [d for d in dirs if not os.path.islink(os.path.join(base, d))]
@@ -986,8 +1017,10 @@ def check_theme(folder, suite, luac, base_ref, repo_root, problems, suite_root=N
                             state_used.setdefault(used, rel)
                         for msg in load_problems(code, radio):
                             bad(f"{rel}: {msg}")
-                        for used in sorted(set(SUITE_USE_RE.findall(bare)) - SUITE_FIELDS[suite]):
-                            bad(f"{rel}: the theme contract has no `suite.{used}`")
+                        for used in sorted(set(SUITE_USE_RE.findall(bare))):
+                            suite_used.setdefault(used, rel)
+                            if used not in SUITE_FIELDS[suite]:
+                                bad(f"{rel}: the theme contract has no `suite.{used}`")
                         if suite_handed_on(bare, SUITE_TAKEN_RE if suite == "edgetx" else ETHOS_TAKEN_RE):
                             bad(f"{rel} hands `suite` on or renames it; write `suite.<name>` where it is needed")
                         for used in sorted(set(LATER_RE.findall(bare))):
@@ -1005,6 +1038,11 @@ def check_theme(folder, suite, luac, base_ref, repo_root, problems, suite_root=N
                         for line, msg in (global_problems(r.stdout, bool(SUITE_TAKEN_RE.search(without_strings(code))))
                                           if suite == "edgetx" else global_problems_ethos(r.stdout, rel[len("radio/"):], bool(ETHOS_TAKEN_RE.search(without_strings(code))))):
                             bad(f"{rel}:{line} {msg}")
+        # A theme that asks for `suite.contract` anywhere is let through; whether it asks before each use is for the review.
+        for used, since in SUITE_SINCE[suite].items() if "contract" not in suite_used else ():
+            if used in suite_used and type(m.get("contract")) is int and m["contract"] < since:
+                bad(f"{suite_used[used]}: `suite.{used}` is there from version {since} of the theme contract on, the theme names {m['contract']}; "
+                    "name that version, or ask `suite.contract` first")
         if state_used and suite_root:
             for msg in state_problems(state_used, suite, suite_root):
                 bad(msg)
@@ -1038,6 +1076,10 @@ def check_theme(folder, suite, luac, base_ref, repo_root, problems, suite_root=N
             bad(f"README.md does not have the line {want!r}")
         if other in lines:
             bad(f"README.md says {other!r}, which is not what {MAINTAINED} says")
+        if on_master and MASTER_LINE not in lines:
+            bad(f"README.md does not have the line {MASTER_LINE!r}, which goes with {MASTER!r} in 'suite.tested'")
+        if not on_master and MASTER_LINE in lines:
+            bad(f"README.md says {MASTER_LINE!r}, but 'suite.tested' does not name the {MASTER}")
         for phase in ALWAYS:
             if not re.search(r"!\[.*?\]\(\s*(?:\./)?screenshots/" + phase + r"\.png\s*[)\s]", shown):
                 bad(f"README.md does not show screenshots/{phase}.png")
@@ -1196,7 +1238,7 @@ def make_fixture(root, tid="sample"):
                     "local function named(k, v) for i = 1, 2 do v = math[k or \"floor\"](v) end return math[k or \"floor\"](v) end\n"
                     "local function any(v) return math[key](v), math[\"m\" .. v], math[({ v })[1]] end\n"
                     "assert(suite.load(\"colours.lua\"), \"suite.load failed\")\n"
-                    "local logo = suite.logo(\"dark\")\n"
+                    "local logo = suite.logo(\"dark\")\nif suite.contract >= 2 then suite.log(\"debug\", \"later than version 1\") end\n"
                     "local info = { suite = \"Rotorflight\", { 1, suite = 2 }; suite = 3 }\ninfo.suite = info[\"suite\"]\n"
                     "local function r(state) return state.voltage end\n"
                     "floor = math.max\nnow = now + math.min(floor(1, 2), math.pi)\n"
@@ -1248,8 +1290,12 @@ def self_test(own_suite):
         with open(p, "w") as f:
             json.dump(m, f)
 
-    def edit_init(t, old, new):
-        p = os.path.join(t, "radio", "init.lua")
+    def on_master(t, tested):
+        edit_manifest(t, suite={"tested": tested})
+        write_page(os.path.join(t, "README.md"), end="\n" + MASTER_LINE + "\n")
+
+    def edit_init(t, old, new, name="init.lua"):
+        p = os.path.join(t, "radio", name)
         with open(p) as f:
             s = f.read()
         assert old in s
@@ -1286,7 +1332,12 @@ def self_test(own_suite):
         "maintainer with @": (lambda t: edit_manifest(t, maintainers=["@octocat"]), "GitHub handle"),
         "unsupported resolution": (lambda t: edit_manifest(t, resolutions=["320x240"]), "not one this suite supports"),
         "no tested version": (lambda t: edit_manifest(t, suite={"tested": []}), "suite.tested"),
-        "tested version is a branch name": (lambda t: edit_manifest(t, suite={"tested": ["master"]}), "suite.tested"),
+        "tested version is a branch name": (lambda t: edit_manifest(t, suite={"tested": ["main"]}), "'suite.tested' must list"),
+        "the master beside a release": (lambda t: on_master(t, ["master", "snapshot/0.3.0"]), "'suite.tested' must list"),
+        "the master twice": (lambda t: on_master(t, ["master", "master"]), "'suite.tested' must list"),
+        "the master, and a page that does not say it": (lambda t: edit_manifest(t, suite={"tested": ["master"]}), f"does not have the line {MASTER_LINE!r}"),
+        "a release, and a page that says there is none": (lambda t: write_page(os.path.join(t, "README.md"), end="\n" + MASTER_LINE + "\n"),
+                                                          f"says {MASTER_LINE!r}, but"),
         "path into shipped themes": (lambda t: open(os.path.join(t, "radio", "preflight.lua"), "a").write(
             'local c = loadScript(rfsuite.paths.core .. "/widgets/dashboard/themes/x/common.lua")\n'), "shipped-theme folder"),
         "the suite's own table": (lambda t: open(os.path.join(t, "radio", "preflight.lua"), "a").write(
@@ -1299,6 +1350,8 @@ def self_test(own_suite):
             'local l = _ENV.load\n'), "the global table"),
         "a name the contract does not have": (lambda t: open(os.path.join(t, "radio", "preflight.lua"), "a").write(
             'suite.read("pid", print)\n'), "has no `suite.read`"),
+        "a name of a later contract than the theme's": (lambda t: [edit_init(t, "suite.contract >= 2", "w > 2", f) for f in ("preflight.lua", "postflight.lua")],
+            "`suite.log` is there from version 2 of the theme contract on"),
         "a context name of a later contract": (lambda t: open(os.path.join(t, "radio", "preflight.lua"), "a").write(
             'local function p(ctx) ctx.saveOptions({}) end\n'), "has no `ctx.saveOptions`"),
         "own text not in English": (lambda t: open(os.path.join(t, "radio", "preflight.lua"), "a").write(
@@ -1706,6 +1759,47 @@ def self_test(own_suite):
             if found != wanted:
                 print(f"FAIL maintained.json against a base, {step}: red is {found}, wanted {wanted}")
                 failures += 1
+        # Tested on the suite's master: fine while no release has the contract the theme needs.
+        root = os.path.join(tmp, "on_master")
+        t = make_fixture(root)
+        on_master(t, ["master"])
+        found = run([t], "edgetx", None, root, no_luac=True, quiet=True)
+        key_cases += 1
+        if found:
+            print(f"FAIL tested on the master: red ({found})")
+            failures += 1
+        root = os.path.join(tmp, "releases")
+        source = os.path.join(root, *SUITES["edgetx"]["contract_source"].split("/"))
+        os.makedirs(os.path.dirname(source))
+        git("init", "-q")
+        for tag, text in (("snapshot/0.1.0", None), ("snapshot/0.2.0", "local CONTRACT = 1\n"), ("release/0.3.0", "local CONTRACT = 3\n"),
+                          ("release/0.4.0", "local CONTRACT = 3 -- three\n"), ("release/0.5.0", "local CONTRACT = 1\n")):
+            if text:
+                with open(source, "w") as f:
+                    f.write(text)
+            git("add", "-A")
+            git("commit", "-q", "--allow-empty", "-m", tag)
+            git("tag", tag)
+        tags = ["snapshot/0.1.0", "snapshot/0.2.0", "release/0.3.0"]
+        for label, needed, known, expect in (("no release has a contract", 1, tags[:1], None), ("only an older one", 2, tags[:2], None),
+                                             ("a release has it", 1, tags[:2], "snapshot/0.2.0 has version 1"),
+                                             ("a later one", 2, tags, "release/0.3.0 has version 3"),
+                                             ("the newest of two", 1, tags, "release/0.3.0 has version 3"),
+                                             ("one, and a newer release without it", 2, [*tags, "release/0.5.0"], "release/0.3.0 has version 3"),
+                                             ("a version that cannot be read", 4, ["release/0.4.0"], "release/0.4.0 has cannot be read")):
+            why = master_problem(root, "edgetx", needed, known)
+            key_cases += 1
+            if why if expect is None else expect not in (why or ""):
+                print(f"FAIL the master, {label}: wanted {expect!r} (got: {why!r})")
+                failures += 1
+        # What cannot be read is no "there is none".
+        try:
+            master_problem(root, "edgetx", 1, ["snapshot/9.9.9"])
+            print("FAIL the master, a release that cannot be read: nothing said")
+            failures += 1
+        except subprocess.CalledProcessError:
+            pass
+        key_cases += 1
         # A theme that needs more than the release keeps, and a release that has no contract at all.
         for label, source, expect in (("newer", "local CONTRACT = 1\n", "needs version 2 of the theme contract, the suite keeps 1"),
                                       ("none", "", "needs version 2 of the theme contract, the suite keeps none")):
