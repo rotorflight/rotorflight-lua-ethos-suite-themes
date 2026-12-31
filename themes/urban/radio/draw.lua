@@ -1,4 +1,3 @@
-local suite = ...
 local Draw = {}
 local heights = {}
 
@@ -52,13 +51,6 @@ function Draw.fit(text, width, fonts, height)
   return text:sub(1, low) .. "...", font
 end
 
-function Draw.ring(cx, cy, radius, thick, share, color, track)
-  suite.drawArc(cx, cy, radius, thick, 0, 360, track)
-  if share > 0 then
-    suite.drawArc(cx, cy, radius, thick, 0, math.min(share, 1) * 360, color)
-  end
-end
-
 function Draw.bar(x, y, w, h, share, color, track)
   lcd.color(track)
   lcd.drawFilledRectangle(x, y, w, h)
@@ -67,40 +59,6 @@ function Draw.bar(x, y, w, h, share, color, track)
     lcd.color(color)
     lcd.drawFilledRectangle(x, y, length, h)
   end
-end
-
-function Draw.steps(x, y, w, h, count, lit, color, track, rising)
-  local gap = math.min(2, w // (2 * count))
-  for i = 1, count do
-    local left = (i - 1) * w // count
-    local high = rising and h * i // count or h
-    lcd.color(i <= lit and color or track)
-    lcd.drawFilledRectangle(x + left, y + h - high, i * w // count - left - gap, high)
-  end
-end
-
-function Draw.panel(x, y, w, h, corner, fill, frame)
-  local c = math.min(corner, (w - 1) // 2, (h - 1) // 2)
-  local r, b = x + w - 1, y + h - 1
-  lcd.color(fill)
-  lcd.drawFilledRectangle(x + c, y, w - 2 * c, h)
-  if c > 0 then
-    lcd.drawFilledRectangle(x, y + c, c, h - 2 * c)
-    lcd.drawFilledRectangle(r - c + 1, y + c, c, h - 2 * c)
-    lcd.drawFilledTriangle(x, y + c, x + c, y, x + c, y + c)
-    lcd.drawFilledTriangle(r, y + c, r - c, y, r - c, y + c)
-    lcd.drawFilledTriangle(x, b - c, x + c, b, x + c, b - c)
-    lcd.drawFilledTriangle(r, b - c, r - c, b, r - c, b - c)
-  end
-  lcd.color(frame)
-  lcd.drawLine(x + c, y, r - c, y)
-  lcd.drawLine(r - c, y, r, y + c)
-  lcd.drawLine(r, y + c, r, b - c)
-  lcd.drawLine(r, b - c, r - c, b)
-  lcd.drawLine(r - c, b, x + c, b)
-  lcd.drawLine(x + c, b, x, b - c)
-  lcd.drawLine(x, b - c, x, y + c)
-  lcd.drawLine(x, y + c, x + c, y)
 end
 
 return Draw
