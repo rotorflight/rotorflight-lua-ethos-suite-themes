@@ -1,0 +1,3 @@
+local suite = ...
+-- Both phases show one screen and share it, an open page too.
+return suite.load("flight.lua")

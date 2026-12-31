@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "urban",
+  "name": "Urban",
+  "description": "A segmented battery gauge and five readings beside the model picture.",
+  "about": "Urban shows the model, the battery and five readings on one screen. Tap the battery in full screen to see the cell voltage and the capacity. After landing, compare the latest readings with the lowest and highest values of the flight.",
+  "version": "1.0.0",
+  "changes": [
+    { "version": "1.0.0", "text": "First version for Ethos." }
+  ],
+  "maintainers": ["flugifix"],
+  "contract": 1,
+  "suite": { "tested": ["snapshot/0.0.0"] },
+  "resolutions": ["800x480", "640x360", "480x320"],
+  "languages": ["en", "de"],
+  "licence": "GPL-3.0-only",
+  "status": "active"
+}
