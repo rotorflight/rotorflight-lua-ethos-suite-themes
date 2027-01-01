@@ -37,7 +37,7 @@ A dash means that nothing was read. If the link is lost while the model is armed
 
 In full screen a tap on the battery opens a page with the cell voltage on a scale from 3.0 to 4.2 V, the pack voltage, the lowest cell voltage of the flight, the battery profile and its capacity. The X closes it, and so does the table after a landing. In a smaller window a tap opens Ethos' own menu, as with any other widget.
 
-The latest cell voltage in the table is that of the landing, also when the next pack is plugged in.
+For the cell voltage, the Latest column of the table shows that of the landing as long as the suite has it, else the present reading.
 
 The link quality is what the suite takes for it. With a receiver firmware too old to send it, that is the signal strength: it stands there in dB, and the bar stays empty.
 
