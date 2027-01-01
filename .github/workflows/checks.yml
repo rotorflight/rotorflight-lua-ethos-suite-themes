@@ -6,6 +6,9 @@ on:
   pull_request:
   push:
     branches: [master]
+  # Every theme once a day: one that is tested on the suite's master can break without a change here (CI.md).
+  schedule:
+    - cron: "23 4 * * *"
 
 permissions:
   contents: read

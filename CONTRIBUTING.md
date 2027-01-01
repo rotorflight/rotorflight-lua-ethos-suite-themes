@@ -51,6 +51,7 @@ settings page with one option. To make it yours:
 
 1. Rename the folder to your id, and set `id`, `name`, `description`, `about`, `maintainers` and
    `suite.tested` in `theme.json`. `snapshot/0.0.0` there is an example and stands for the release you tested with.
+   No release has the theme contract yet, so for now it is `["master"]` ([Tested suite release](#tested-suite-release)).
 2. Set the same `name` in `radio/init.lua`, and change the phases to what you want to show.
 3. Take the three screenshots into `screenshots/`. The template has none.
 4. Fill in `README.md` (the line *Not continuously tested ...* stays as it is): what each screen shows, the settings, what a pilot should know. Its
@@ -142,7 +143,8 @@ sense. A settings page (`configure.lua`) names its labels the same way.
 - **A hand install shows the markers as they are**, because nothing replaces them on the way to the radio (see
   the README).
 - **To test a theme and take its screenshots**, let this repository's tool make a copy of `radio/`
-  with the texts put in. It needs a checkout of the suite at a tested release tag:
+  with the texts put in. It needs a checkout of the suite at a tested release tag (or its `master`, see
+  [Tested suite release](#tested-suite-release)):
 
   ```
   python3 tools/fill_texts.py themes/<id> --suite-root <suite checkout> --out <new folder>
@@ -210,10 +212,20 @@ same pull request.
 ## Tested suite release
 
 `suite.tested` lists the published suite releases this exact version of the theme was run on,
-by their full release tag, for example `release/9.9.9`. No release has the theme contract yet, so a theme can be added once
-one has it. Add a release only after you have run the theme on it, on a radio or in the simulator. When a new suite release comes out, a
+by their full release tag, for example `release/9.9.9`. Add a release only after you have run the theme on it, on a radio or in the simulator. When a new suite release comes out, a
 pull request that only adds the new tag is welcome; CI then runs the suite's checks at that
 release.
+
+**While no release has the version of the theme contract your theme needs, or a later one**, write `["master"]`, and nothing beside it: you
+have run the theme on the suite's current `master`. Name the commit in the pull request, and put this line on the theme's page:
+
+```
+No release of the suite has what this theme needs yet.
+```
+
+CI checks such a theme on the suite's master as it is at each run, so a change of the suite can turn it red. Once a release has
+that version of the contract, CI asks for the release: run the theme on it, name it in place of `master` and take the line
+away. On a published release the updater does not offer a theme that names `master`. What this page says of a tested release holds for the master then.
 
 ## Licence
 
@@ -250,7 +262,8 @@ A maintainer can hand a theme over with a pull request that changes `maintainers
 
 ## After a suite release
 
-Nothing is blocked by a new release. A run that checks every theme here against it and opens one issue for the themes that
+A new release blocks no theme that lists releases. One that names `master` has to name a release instead once one has the
+contract it needs ([Tested suite release](#tested-suite-release)). A run that checks every theme here against it and opens one issue for the themes that
 fail is planned, and comes once there are themes to check.
 
 ## When a theme is retired
