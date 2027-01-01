@@ -154,11 +154,11 @@ if page then
   local ok, err = pcall(function()
     local contract = assert(loadfile("widgets/dashboard/theme_contract.lua"))()
     contract.refresh({})
-    -- A short test of the page. It is opened twice, the second time with what was set the first: it is built, its fields are
+    -- A short test of the page. It is opened three times, each time with what was set before: it is built, its fields are
     -- read and set one after the other, and it writes where it can. No button is pressed and no value typed. Every call that
     -- adds something hands something back, and so does a panel's addLine: a page that goes on only with what it was handed
     -- would leave its fields out here otherwise, and pass.
-    local fields = {}
+    local fields, third = {}, false
     local function place() return {x = 0, y = 0, w = 100, h = 30} end
     local function thing() return H.permissive({addLine = thing, rect = place}) end
     form = setmetatable({
@@ -172,30 +172,37 @@ if page then
     }, {__index = function(_, name)
       return function(...)
         if name:find("^add%a+Field$") then
-          local get, set
+          local get, set, off
           for i = 3, select("#", ...) do  -- behind the line and the place
             local given = select(i, ...)
             if type(given) == "function" then get, set = get or given, set or get and given end
           end
           local _, _, low, high = ...
-          fields[#fields + 1] = function()
+          fields[#fields + 1] = function(on)
             assert(get and set, name .. " without a getter and a setter")
             local value = get()
+            if on and (value or name ~= "addBooleanField") then return end
             if name == "addBooleanField" then value = not value
             elseif type(low) == "number" and type(high) == "number" then value = math.min(math.max(value, low), high) end
-            set(value)
+            if not (off and third) then set(value) end
           end
+          return H.permissive({addLine = thing, rect = place, enable = function(_, on) off = on == false end})
         end
         return thing()
       end
     end})
     local context = requireModule("widgets/dashboard/context.lua")
     local module = assert(loadfile(USER .. "configure.lua"))(contract.create(context, "user/under-test", USER:sub(1, -2), true))
-    for _ = 1, 2 do
-      fields = {}
+    for opened = 1, 3 do
+      fields, third = {}, opened == 3
       module.configure()
-      for i = 1, 200 do  -- by number, since a setter may build the page again; the end is far above what a page has
-        if fields[i] then fields[i]() end
+      -- By number, since a setter may build the page again; the end is far above what a page has. The third time the switches
+      -- that are off are set on first: a field above the one that brings it is there for the walk then. One the page has
+      -- disabled is read alone that time.
+      for _, on in ipairs(third and {true, false} or {false}) do
+        for i = 1, 200 do
+          if fields[i] then fields[i](on) end
+        end
       end
       if module.write then module.write() end
     end
