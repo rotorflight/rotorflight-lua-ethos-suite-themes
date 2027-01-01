@@ -225,7 +225,7 @@ No release of the suite has what this theme needs yet.
 
 CI checks such a theme on the suite's master as it is at each run, so a change of the suite can turn it red. Once a release has
 that version of the contract, CI asks for the release: run the theme on it, name it in place of `master` and take the line
-away. The updater does not list a theme that names `master`. What this page says of a tested release holds for the master then.
+away. On a published release the updater does not offer a theme that names `master`. What this page says of a tested release holds for the master then.
 
 ## Licence
 

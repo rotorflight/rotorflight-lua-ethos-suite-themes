@@ -27,7 +27,7 @@ maintained by Rotorflight** (`maintained.json`).
 
 ## Installing a theme
 
-The [Rotorflight updater](https://github.com/rotorflight/radio-updater) does not install themes of this repository yet.
+The [Rotorflight updater](https://github.com/rotorflight/radio-updater) does not offer the themes of this repository on a published release of the suite yet.
 
 ### By hand
 

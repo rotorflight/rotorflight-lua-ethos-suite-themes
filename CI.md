@@ -84,7 +84,7 @@ that changes only themes which list releases is not affected by a suite release.
 Then `tools/measure_theme_ethos.lua` runs the English copy in the suite's own dashboard widget, on the stubs of the suite's
 `bin/perf/instruction_harness.lua`, in full screen and in the smallest window of every declared resolution: before the flight, armed, in flight, after it and
 with the link lost in flight and behind the landing. In each phase the layout is tapped once and swiped twice to each side,
-and behind them the settings page is opened and saved. The job is red when
+and behind them the settings page is opened twice, its fields are read and set, and it is saved. The job is red when
 
 - a paint takes 20 000 instructions or more, the suite's own part included;
 - a file of the theme does not load, a phase draws nothing, a box is of a kind the suite does not have, or a box, a tap, a
