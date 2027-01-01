@@ -103,6 +103,13 @@ function M.number(value, pattern, unit)
   return string.format(pattern, value) .. (unit or "")
 end
 
+-- A receiver firmware too old for the link quality sends the signal strength there, which is below zero.
+function M.reading(name)
+  local value, unit = suite.getSensor(name)
+  if name == "rssi" and value and value < 0 then unit = "dB" end
+  return value, unit
+end
+
 function M.total()
   local seconds = state.totalFlightSeconds
   if not state.mcuId or not seconds then return "-" end

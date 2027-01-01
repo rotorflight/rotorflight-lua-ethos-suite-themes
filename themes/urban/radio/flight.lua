@@ -102,7 +102,7 @@ local function updateRows(view)
   for i, row in ipairs(rows) do
     local field = view.rows[i]
     if field then
-      local value, unit = suite.getSensor(row[1])
+      local value, unit = parts.reading(row[1])
       -- A reading that is gone keeps its place, so that nothing is measured anew.
       unit = settings.units == "on" and (unit or field.unit) or ""
       if field.unit ~= unit then
@@ -139,7 +139,7 @@ local function top(x, y, w, h)
   local clockX = x + 5
   if state.armed then clockX = clockX + parts.badge(w) end
   text(view.clock, clockX, middle, os.date(clockFormat))
-  local quality, unit = suite.getSensor("rssi")
+  local quality, unit = parts.reading("rssi")
   local left = x + w * 42 // 100
   local height = math.max(3, h // 3)
   lcd.color(C.label)

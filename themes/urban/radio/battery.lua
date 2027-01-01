@@ -46,9 +46,10 @@ local function battery(view, x, y, w, h)
   shape.frame(x, y, width, h, radius, 1, C.label, C.ground)
   local fuel, fill, percent = parts.fuel()
   local left, inner = x + pad, width - 2 * pad
+  local lit = math.max(1, fuel // 10)
   for i = 1, 10 do
     local from, to = left + (i - 1) * inner // 10, left + i * inner // 10 - 4
-    local color = i <= fuel // 10 and fill or C.empty
+    local color = i <= lit and fill or C.empty
     if i == 1 or i == 10 then
       shape.round(from, y + pad, to - from, h - 2 * pad, radius // 2, color)
       lcd.drawFilledRectangle(i == 1 and (from + to) // 2 or from, y + pad, (to - from) // 2, h - 2 * pad)

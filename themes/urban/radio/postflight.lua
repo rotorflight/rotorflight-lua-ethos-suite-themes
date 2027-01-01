@@ -66,9 +66,8 @@ local function update(view)
   for i, info in ipairs(rows) do
     local field = view.rows[i]
     local value = suite.getSensor(info[1])
-    -- Without a link, and with a pack of another count plugged in since, the cell voltage is that of the landing.
-    if i == 1 and landing and landing.voltage and landing.cells and landing.cells > 0
-      and (not value or state.batteryCellCount ~= landing.cells) then
+    -- The cell voltage is that of the landing: the reading can be that of the next pack already.
+    if i == 1 and landing and landing.voltage and landing.cells and landing.cells > 0 then
       value = landing.voltage / landing.cells
     end
     local stats = suite.getSensorStats(info[1])

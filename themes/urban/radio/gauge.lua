@@ -48,7 +48,8 @@ function M.paint(g, x, y, w)
   x, y = x + g.inset, y + 3 + g.cap
   shape.frame(x, y, g.width, g.height, radius, 1, C.label, C.ground)
   local level, fill, percent = parts.fuel()
-  local lit = level * g.count // 100
+  -- One always stands, so that the red one does when next to nothing is left.
+  local lit = math.max(1, level * g.count // 100)
   for i = 1, g.count do
     local segment = g.segments[i]
     block(x + g.pad, y + g.pad + segment[1], g.width - 2 * g.pad, segment[2], radius // 2, i <= lit and fill or C.empty, i == 1, i == g.count)
