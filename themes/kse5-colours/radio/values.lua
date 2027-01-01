@@ -177,6 +177,8 @@ end
 
 return function(phase, settings)
   local lost = state.flightMode == "inflight" and not state.rfConnected
+  -- When the link comes back in flight, the suite draws the file for after the flight until it has read that the model is armed.
+  if state.flightMode == "inflight" and state.rfConnected then phase = "inflight" end
   -- A link lost before the model flew is drawn by the file for before the flight: the extremes are those of the flight before.
   local summary = phase == "postflight"
   local v = {rings = {}, tiles = {}}
