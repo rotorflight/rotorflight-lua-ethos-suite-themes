@@ -9,7 +9,9 @@
     python3 tools/suite_checks.py --suite edgetx --no-measure           # everything but the cost (says so)
 
 `suite.tested` lists the suite's release tags in full (snapshot/0.3.0); each must exist on the
-suite's remote. The suite is checked out at that tag:
+suite's remote. A theme that needs a theme contract no release has yet names "master" there, alone:
+it is checked on the suite's master as it is at that moment, and red once a release has that contract.
+The suite is checked out at that tag, or at its master:
 
   * at every listed tag: the translation keys and the declared languages (lint_themes.py
     --suite-root);
@@ -77,6 +79,8 @@ FIXTURE_SOURCE = "rfstatus"
 # theme here has to look like.
 CONTRACT_FIXTURE = os.path.join("template", "my-theme")
 UNDER_TEST = "under-test"
+# Where the suite's master is fetched to, so that no branch of a given checkout can pass for it.
+MASTER_REF = "refs/suite-checks/master"
 # The header measure.lua prints above its report table; theme code runs before it.
 REPORT_HEADER_RE = re.compile(r"^\s+row\s+measured\s+target\s+margin\s*$", re.M)
 
@@ -157,6 +161,7 @@ def check_theme(tid, suite, checkout, tags, red, measure=True, folder=None, agai
     try:
         with open(os.path.join(folder, "theme.json"), encoding="utf-8") as f:
             manifest = json.load(f)
+        on_master = manifest["suite"]["tested"] == [lint_themes.MASTER] and not against
         tested = [v for v in manifest["suite"]["tested"] if isinstance(v, str)]
         resolutions = [r for r in manifest["resolutions"] if isinstance(r, str) and RESOLUTION_RE.match(r)]
     except (OSError, ValueError, KeyError, TypeError, AttributeError) as e:
@@ -165,6 +170,15 @@ def check_theme(tid, suite, checkout, tags, red, measure=True, folder=None, agai
     if against:
         tested = [against]
     resolved = []
+    if on_master:
+        releases = sorted(tags, key=lambda t: version_key(tag_version(t)))
+        why = lint_themes.master_problem(checkout, suite, manifest.get("contract"), releases)
+        if why:
+            red.append(f"{tid}: {why}")
+            return
+        at = git("log", "-1", "--format=%H of %cs", MASTER_REF, cwd=checkout).stdout.strip()
+        print(f"{tid}: no release of the suite has the contract it needs, so it is checked on the suite's master, {at}")
+        resolved, tested = tested, []
     for tag in tested:
         if tag in tags and tag not in resolved:
             resolved.append(tag)
@@ -185,7 +199,7 @@ def check_theme(tid, suite, checkout, tags, red, measure=True, folder=None, agai
         radio = os.path.join(tmp, "en", tid)
         blocked = False
         for tag in resolved:
-            git("checkout", "-q", "--force", f"refs/tags/{tag}", cwd=checkout)
+            git("checkout", "-q", "--force", MASTER_REF if tag == lint_themes.MASTER else f"refs/tags/{tag}", cwd=checkout)
             print(f"{tid}: suite {tag}: translation keys and languages")
             r = subprocess.run([sys.executable, os.path.join(HERE, "lint_themes.py"), "--suite", suite,
                                 "--suite-root", checkout, *(["--allow-internals", "--no-luac"] if shipped else []), folder],
@@ -415,7 +429,8 @@ def main():
         checkout = os.path.join(own, "suite")
         git("clone", "-q", "--filter=blob:none", "--no-checkout", url, checkout)
     tags = remote_release_tags(url)
-    git("fetch", "-q", "--force", url, *[f"refs/tags/{t}:refs/tags/{t}" for t in tags], cwd=checkout)
+    git("fetch", "-q", "--force", url, f"refs/heads/{lint_themes.MASTER}:{MASTER_REF}",
+        *[f"refs/tags/{t}:refs/tags/{t}" for t in tags], cwd=checkout)
     if a.against_tag and a.against_tag not in tags:
         ap.error(f"{a.against_tag} is not a release tag of the suite")
     red, per_theme = [], {}

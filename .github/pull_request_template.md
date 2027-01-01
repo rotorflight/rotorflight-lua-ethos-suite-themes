@@ -9,7 +9,7 @@
 
 ## Tested
 
-- Suite release(s): <!-- the tags you add to suite.tested, e.g. release/9.9.9 -->
+- Suite release(s): <!-- the tags you add to suite.tested, e.g. release/9.9.9; with "master" there, the commit of the suite you ran the theme on -->
 - On: <!-- radio model, or the radio system's simulator -->
 - Screen sizes: <!-- every size in resolutions -->
 - Phases run: <!-- preflight / inflight / postflight: each one that ran, and on what. Name any phase
