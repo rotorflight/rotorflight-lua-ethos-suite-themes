@@ -1,7 +1,7 @@
 # CI checks
 
 Every pull request runs two jobs, and **both `lint` and `suite-checks` are required**: a merge needs both green. Both also
-run on every push to the default branch. Neither uses a path filter: a pull request that changes
+run on every push to the default branch and once a day. Neither uses a path filter: a pull request that changes
 no theme still runs both jobs, and each says so and passes, because a required check that never
 reports would block the merge. A pull request that changes `tools/` or `.github/` changes the
 checks themselves, so the second job then checks every theme (with none yet, a fixture: see
@@ -28,7 +28,7 @@ It reads every theme folder and fails on:
 | Markers | every translation marker is one of the two accepted forms, `@i18n(<key>)@` or `@i18n(<key>):upper()@`, inside one double-quoted string; not in a comment, not right after a backslash, `\z` or an escape of one or two digits; two in a row have an `@` each (`...)@@i18n(...`) |
 | Own texts | `i18n/<language>.json`: valid, no key twice; `en.json` with exactly the `theme.` keys the code uses; no key in another language that English lacks; every key in each language of `languages`; the same `%` sequences in every language |
 | Text | no plain string written straight into a `title`, `subtitle`, `label` or `text` field outside `configure.lua`; a unit such as `V` or `mAh` is no text; text a theme draws by other routes is the review's to check |
-| Page | `README.md` present, showing the three phase screenshots, with the line *Not continuously tested by the Rotorflight team.*, or *Maintained by Rotorflight.* for a theme in `maintained.json`; its first paragraph is `about` and what stands under `## Changes` is `changes`, for a theme that has them |
+| Page | `README.md` present, showing the three phase screenshots, with the line *Not continuously tested by the Rotorflight team.*, or *Maintained by Rotorflight.* for a theme in `maintained.json`, and the line *No release of the suite has what this theme needs yet.* if and only if `suite.tested` is `["master"]`; its first paragraph is `about` and what stands under `## Changes` is `changes`, for a theme that has them |
 | Marked themes | `maintained.json` is a sorted list of ids, none twice, each with a folder under `themes/`; a pull request that changes it changes nothing else of a theme but its `README.md` |
 | Screenshots | `preflight.png`, `inflight.png` and `postflight.png` in `screenshots/`, the three of one size; every PNG there exactly the pixel size of a declared resolution, named in lower case, at most 300 KB |
 | Files | `radio/` holds `.lua` and `.png` files only, at most 400, names in printable ASCII, no file or folder called `installed.json` or `.DS_Store`, beginning with `._` or ending with `.crswap` |
@@ -66,16 +66,25 @@ out **at that tag**:
   there is red and does not stop the others; without an English copy that compiles, what follows is not run. The theme
   rules and the instruction cost below run on the English copy.
 
-A tag does not move, so the result of a pull request depends only on that pull request. A new
-suite release turns nothing red by itself: a theme is checked against a new version only when a
+**A theme on the suite's master.** While no release has the version of the theme contract a theme needs, its
+`suite.tested` is `["master"]` ([CONTRIBUTING.md](CONTRIBUTING.md#tested-suite-release)). The job then
+reads the version of the contract in every release. If one has the theme's version or a later one, the job is red and
+names that release, which belongs in `suite.tested` instead. If none has it, the suite is checked out at the `master` of
+its own repository as it is at that moment, and what this page says of a tested release holds for it. The log names the commit.
+That master moves, so such a theme can turn red without a change here, and with it a pull request that changes the checks, since
+that runs every theme. Both jobs therefore also run once a day over every theme.
+When a daily run fails, GitHub tells the person who last changed its time in `checks.yml`; no issue is opened.
+
+A tag does not move, so for a theme that lists releases the result of a pull request depends only on that pull request. A new
+suite release turns none of these red by itself: a theme is checked against a new version only when a
 pull request adds that version to its `suite.tested`, and if the check fails there, that pull
-request does not merge until the theme is fixed or the version is left out. Open pull requests
-are not affected by a suite release.
+request does not merge until the theme is fixed or the version is left out. An open pull request
+that changes only themes which list releases is not affected by a suite release.
 
 Then `tools/measure_theme_ethos.lua` runs the English copy in the suite's own dashboard widget, on the stubs of the suite's
 `bin/perf/instruction_harness.lua`, in full screen and in the smallest window of every declared resolution: before the flight, armed, in flight, after it and
 with the link lost in flight and behind the landing. In each phase the layout is tapped once and swiped twice to each side,
-and behind them the settings page is opened and saved. The job is red when
+and behind them the settings page is opened twice, its fields are read and set, and it is saved. The job is red when
 
 - a paint takes 20 000 instructions or more, the suite's own part included;
 - a file of the theme does not load, a phase draws nothing, a box is of a kind the suite does not have, or a box, a tap, a
@@ -104,4 +113,4 @@ required for a merge.
 
 Planned, and added once there are themes to check: a scheduled run that checks every theme at a new
 suite release, whatever its `suite.tested` says, and opens one issue naming the themes that fail and
-their maintainers. Nothing will be blocked by it.
+their maintainers. That run will block nothing.

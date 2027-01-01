@@ -154,16 +154,51 @@ if page then
   local ok, err = pcall(function()
     local contract = assert(loadfile("widgets/dashboard/theme_contract.lua"))()
     contract.refresh({})
-    form = H.permissive({
-      addLine = function() return H.permissive({}) end,
-      addNumberField = function(_, _, low, high, get, set) set(math.min(math.max(get(), low), high)) return H.permissive({}) end,
-      addChoiceField = function(_, _, _, get, set) set(get()) return H.permissive({}) end,
-      addBooleanField = function(_, _, get, set) set(not get()) return H.permissive({}) end,
-    })
+    -- A short test of the page. It is opened twice, the second time with what was set the first: it is built, its fields are
+    -- read and set one after the other, and it writes where it can. No button is pressed and no value typed. Every call that
+    -- adds something hands something back, and so does a panel's addLine: a page that goes on only with what it was handed
+    -- would leave its fields out here otherwise, and pass.
+    local fields = {}
+    local function place() return {x = 0, y = 0, w = 100, h = 30} end
+    local function thing() return H.permissive({addLine = thing, rect = place}) end
+    form = setmetatable({
+      height = function() return H.window.h end,
+      clear = function() fields = {} end,
+      getFieldSlots = function(_, slots)
+        local places = {}
+        for i = 1, #(slots or {0}) do places[i] = place() end
+        return places
+      end,
+    }, {__index = function(_, name)
+      return function(...)
+        if name:find("^add%a+Field$") then
+          local get, set
+          for i = 3, select("#", ...) do  -- behind the line and the place
+            local given = select(i, ...)
+            if type(given) == "function" then get, set = get or given, set or get and given end
+          end
+          local _, _, low, high = ...
+          fields[#fields + 1] = function()
+            assert(get and set, name .. " without a getter and a setter")
+            local value = get()
+            if name == "addBooleanField" then value = not value
+            elseif type(low) == "number" and type(high) == "number" then value = math.min(math.max(value, low), high) end
+            set(value)
+          end
+        end
+        return thing()
+      end
+    end})
     local context = requireModule("widgets/dashboard/context.lua")
-    local module = assert(loadfile(USER .. "configure.lua"))(contract.create(manifest.contract, context, "user/under-test", USER:sub(1, -2), true))
-    module.configure()
-    if module.write then module.write() end
+    local module = assert(loadfile(USER .. "configure.lua"))(contract.create(context, "user/under-test", USER:sub(1, -2), true))
+    for _ = 1, 2 do
+      fields = {}
+      module.configure()
+      for i = 1, 200 do  -- by number, since a setter may build the page again; the end is far above what a page has
+        if fields[i] then fields[i]() end
+      end
+      if module.write then module.write() end
+    end
   end)
   if not ok then say("the settings page: " .. tostring(err)) end
 end

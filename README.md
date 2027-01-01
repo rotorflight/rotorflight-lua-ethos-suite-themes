@@ -5,8 +5,8 @@ that are **not shipped with the suite**. Each theme lives in its own folder unde
 a named maintainer, says which suite releases it was tested with, and comes with screenshots of
 its three flight phases.
 
-**State:** no release of the suite has the theme contract yet, which the themes here are written for, and there is no theme
-here yet. Themes can be added once a release has it.
+**State:** no release of the suite has the theme contract yet, which a theme here needs. Until one has it, a theme
+is tested with the suite's current development state, its `master`, and runs on no release.
 
 A dashboard theme draws the suite's dashboard widget. It is not one of Ethos' own themes, which set the colours of the
 radio's menus.
@@ -17,9 +17,9 @@ radio's menus.
 | Theme folder on the radio | `SCRIPTS:/rfsuite.user/dashboard/<id>/`, the folder `scripts` on the radio's card |
 | Screen sizes | 800x480, 640x360, 480x320 |
 | Language tables | the suite's `src/rfsuite/i18n/<language>.json` |
-| Theme contract | the suite's `docs/dashboard-theme-contract.md`, in the releases that have it |
+| Theme contract | the suite's `docs/dashboard-theme-contract.md`, on its `master` and in the releases that have it |
 
-**Themes here need a suite release with the theme contract** (`contract = 1`). An older suite hands a theme nothing, so
+**Themes here need a suite with the theme contract** (`contract = 1`). An older suite hands a theme nothing, so
 it does not run there.
 
 **Themes here are not continuously tested by the Rotorflight team, unless they are marked as
@@ -27,13 +27,14 @@ maintained by Rotorflight** (`maintained.json`).
 
 ## Installing a theme
 
-The [Rotorflight updater](https://github.com/rotorflight/radio-updater) does not install themes of this repository yet.
+The [Rotorflight updater](https://github.com/rotorflight/radio-updater) does not offer the themes of this repository on a published release of the suite yet.
 
 ### By hand
 
 1. Download this repository (*Code* → *Download ZIP*).
 2. Pick the theme under `themes/<id>/`. Check `theme.json`: the theme should list your screen
-   size under `resolutions` and your suite release under `suite.tested`.
+   size under `resolutions` and your suite release under `suite.tested`. `master` there stands for the suite's development state:
+   no release has what the theme needs yet.
 3. Replace the theme's translation markers with text (see below).
 4. Copy the **contents of that copy of `radio/`** onto the radio into a new folder named exactly
    `<id>` inside the user theme folder from the table above, for example
