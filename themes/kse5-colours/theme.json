@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "kse5-colours",
+  "name": "KSE5 Colours",
+  "description": "Four rings, a model picture and four tiles in Kyle Stacy's 22 colour themes or the radio's colours.",
+  "about": "Keep the battery, headspeed, current and ESC temperature in the same four rings throughout the flight. See peak readings under the rings in flight and review the extremes after landing. Choose one of Kyle Stacy's 22 colour themes or follow the radio's colours.",
+  "version": "0.1.0",
+  "changes": [
+    {
+      "version": "0.1.0",
+      "text": "First version."
+    }
+  ],
+  "maintainers": [
+    "flugifix"
+  ],
+  "contract": 1,
+  "suite": {
+    "tested": [
+      "master"
+    ]
+  },
+  "resolutions": [
+    "800x480",
+    "640x360",
+    "480x320"
+  ],
+  "languages": [
+    "en",
+    "de"
+  ],
+  "licence": "GPL-3.0-only",
+  "status": "active"
+}
